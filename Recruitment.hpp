@@ -2,6 +2,8 @@
 #ifndef RECRUITMENT_HPP
 #define RECRUITMENT_HPP
 
+#include <cmath>
+
 namespace cstar {
 
     namespace recruitment {
@@ -24,7 +26,7 @@ namespace cstar {
          *
          * @param R0   - unfished equilibrium recruitment
          * @param phi0 - unfished spawning biomass or abundance per recruit
-         * @param A    - adjustment factor
+         * @param A    - dimensionless log compensation ratio (log(5*h)/0.8 in steepness form)
          * @param S    - spawning biomass or abundance
          * @return
          */
@@ -62,9 +64,10 @@ namespace cstar {
 
         /**
          * Depensatory Beverton-Holt S-R relationship
+         * beta has units of spawning stock raised to c; half-maximum stock is beta^(1/c).
          *
          * @param alpha - maximum recruitment
-         * @param beta  - the stock level needed to produce the half of maximum recruitment
+         * @param beta  - half-maximum spawning stock raised to c
          * @param c     - exponent
          * @param S     - spawning biomass or abundance
          * @return

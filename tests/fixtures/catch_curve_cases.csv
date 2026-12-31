@@ -1,0 +1,6 @@
+case,numbers,natural,selectivity,shares,weights,levels,dt
+zero_fishing,100,0,1,1,2,0|.1|.5|1|.1,1
+single_zero_M,100,0,1,1,2,0|.1|.5|1|.1,1
+single_M,100,.2,1,1,2,0|.1|.5|1|.1,1
+multi,100|80|40,.2|.3|0,0|.5|1;.2|1|.5,.6|.4,1|2|4,0|.1|.5|1|.1,.75
+raw_and_unselected,50|200,.1|.1,1|0;2|0,.2|.8,2|3,0|.1|.5|1|.1,2

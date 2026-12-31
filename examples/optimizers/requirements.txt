@@ -1,0 +1,2 @@
+# Optional examples only; never a CSTAR runtime dependency.
+scipy>=1.14,<2

@@ -1,0 +1,10 @@
+case,estimates,standard_errors,critical_value,expected_lower,expected_upper
+default,1|-2,0.5|1,1.959963984540054,0.020018007729972975|-3.959963984540054,1.979981992270027|-0.04003601545994595
+explicit,0|2,1|0,2,-2.0|2.0,2.0|2.0
+tiny,1e-308,1e-309,1.96,8.039999999999993e-309,1.1960000000000005e-308
+empty,~,~,1.96,error,error
+mismatch,1,1|2,1.96,error,error
+negative,1,-1,1.96,error,error
+zero_critical,1,1,0,error,error
+nonfinite,1,Inf,1.96,error,error
+overflow,1e+308,1e+308,1.96,error,error

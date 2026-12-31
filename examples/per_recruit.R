@@ -1,0 +1,16 @@
+# Rscript examples/per_recruit.R. Illustrative target only; lengths cm, weights g.
+for (name in c("growth","life_history","selectivity","population","per_recruit"))
+  source(file.path("packages/R/R",paste0(name,".R")))
+ages <- 1:8;natural <- rep(.2,8)
+weights <- vapply(ages,function(a) length_weight(von_bertalanffy(80,.2,0,a),.01,3),numeric(1))
+maturity <- vapply(ages,function(a) maturity_logistic95(a,3,5),numeric(1))
+selectivity <- rbind(vapply(ages,function(a) selectivity_logistic95(a,2,4),numeric(1)),
+                     vapply(ages,function(a) selectivity_double_normal(a,4,1.5,2),numeric(1)))
+shares <- c(.6,.4)
+curve <- spr_curve(natural,selectivity,shares,c(0,.1,.2,.4,.8),weights,maturity,.25,.5)
+print(data.frame(fishing_scale=curve$fishing_levels,SPR=curve$spr,yield_g_per_recruit=curve$total_yield_per_recruit))
+answer <- solve_spr_target(natural,selectivity,shares,weights,maturity,.4,0,5,.25,.5)
+print(answer)
+stopifnot(answer$converged,abs(answer$residual) <= 1e-10)
+fishing <- fishing_mortality_at_age(answer$fishing_level*shares,selectivity)
+stopifnot(abs(spawning_potential_ratio(natural,fishing,weights,maturity,.25,.5)-.4) <= 1e-10)

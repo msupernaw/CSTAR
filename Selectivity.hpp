@@ -2,6 +2,8 @@
 #ifndef SELECTIVITY_HPP
 #define SELECTIVITY_HPP
 
+#include <cmath>
+
 namespace cstar {
 
     namespace selectivity {
@@ -13,7 +15,7 @@ namespace cstar {
              * Age based logistic selectivity
              * 
              * @param a50 - age of 50% selectivity 
-             * @param s   - the rate of increase in selectivity at a50
+             * @param s   - positive logistic slope coefficient (derivative at a50 is s/4)
              * @param a   - age
              * @return 
              */

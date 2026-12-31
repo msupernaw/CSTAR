@@ -1,0 +1,16 @@
+case,analytic,numerical,absolute_tolerance,relative_tolerance,expected
+exact,1|-2|0,1|-2|0,1e-05,0.0001,valid
+pass,1|-2,1.00001|-2.00002,1e-05,0.0001,valid
+fail,1|-2,1.1|-2,1e-05,0.0001,valid
+absolute_only,0,1e-06,1e-05,0,valid
+relative_only_zero,0,0,0,0.0001,valid
+overflow_difference,1e+308,-1e+308,1e-05,0.0001,valid
+tiny,1e-300,2e-300,1e-310,0,valid
+empty,~,~,1e-05,0.0001,error
+length,1,1|2,1e-05,0.0001,error
+nan,NaN,0,1e-05,0.0001,error
+inf,0,Inf,1e-05,0.0001,error
+negative,0,0,-1,0,error
+zero_tolerances,0,0,0,0,error
+relative_one,0,0,0,1,error
+tolerance_overflow,1e+308,1e+308,1e+308,0.9,error

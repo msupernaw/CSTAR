@@ -1,0 +1,10 @@
+case,function_name,parameters,relative_step,expected,raw_hessian,gradient
+quadratic,quadratic,2|-1,1e-05,valid,4|1;1|3,7|-1
+zero,zero,1|2,1e-05,valid,0|0;0|0,0|0
+nonsymmetric,nonsymmetric,1|2,1e-05,asymmetric,1|2;3|1,5|5
+cubic,cubic,2|-1,1e-05,valid,12|0;0|-6,12|3
+empty,quadratic,~,1e-05,error,~,~
+dimension,wrong,1|2,1e-05,error,~,~
+nonfinite,nonfinite,1,1e-05,error,~,~
+step_zero,zero,1,0,error,~,~
+step_tiny,zero,1,1e-320,error,~,~

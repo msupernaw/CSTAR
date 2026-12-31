@@ -1,0 +1,4 @@
+case,natural,selectivity,shares,weights,maturity,spawn_time,female_fraction,plus_group,levels
+truncated,.2,1,1,2,1,1,1,0,0|.1|.5|1|2
+multi,.2|.2|.2,0|.5|1;.2|1|.5,.6|.4,1|2|4,0|.5|1,.25,.5,1,0|.1|.5|1|.1
+raw_selectivity,0.69314718055994530941723212145817657,1;2,.25|.75,3,1,0,1,1,0|.2|1

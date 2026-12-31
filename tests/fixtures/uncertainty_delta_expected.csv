@@ -1,0 +1,16 @@
+case,field,expected
+identity,covariance,2.0|0.5;0.5|1.0
+identity,standard_errors,1.4142135623730951|1.0
+identity,jacobian,1.0|0;0|1.0
+scales,covariance,8.0|3.0;3.0|9.0
+scales,standard_errors,2.8284271247461903|3.0
+scales,jacobian,2.0|0;0|3.0
+derived,covariance,8.0|0|-0.5;0|0|0;-0.5|0|2.0
+derived,standard_errors,2.8284271247461903|0|1.4142135623730951
+derived,jacobian,1.0|2.0;0|0;-1.0|1.0
+scalar,covariance,1.0|0|-1.5;0|0|0;-1.5|0|2.25
+scalar,standard_errors,1.0|0|1.5
+scalar,jacobian,2.0;0;-3.0
+zero,covariance,0
+zero,standard_errors,0
+zero,jacobian,0|0

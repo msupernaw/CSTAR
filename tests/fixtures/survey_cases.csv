@@ -1,0 +1,12 @@
+case,numbers,total,selectivity,weights,survey_time,catchability,index_type
+numbers_mid,100|50|0,0.69314718055994530941723212145817657|1.3862943611198906188344642429163531|0,0.5|1|2,1|2|3,0.5,2,numbers
+biomass_mid,100|50|0,0.69314718055994530941723212145817657|1.3862943611198906188344642429163531|0,0.5|1|2,1|2|3,0.5,0.1,biomass
+start,100|50,1|2,1|1,1|2,0,0.2,biomass
+end,100|50,0.69314718055994530941723212145817657|1.3862943611198906188344642429163531,1|1,1|2,1,1,numbers
+zero_q,100,1,1,2,0.5,0,numbers
+zero_selectivity,100,1,0,2,0.5,1,numbers
+zero_weights,100,1,1,0,0.5,1,biomass
+zero_abundance,0,1,1,2,0.5,1,numbers
+large_scaled,1e+308,0,1e-308,1,0,1,numbers
+rescued_biomass,1e-308,1000,1,1e+308,1,1e+308,biomass
+raw_selectivity,10,0,2,3,0.5,0.1,numbers

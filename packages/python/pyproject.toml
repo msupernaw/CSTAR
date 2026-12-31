@@ -1,0 +1,9 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cstar"
+version = "0.17.0"
+description = "Native fisheries stock assessment routines"
+requires-python = ">=3.9"

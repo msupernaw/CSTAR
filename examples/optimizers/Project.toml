@@ -1,0 +1,7 @@
+# Optional example environment. Develop packages/julia here or in an ignored build project.
+[deps]
+CSTAR = "728dc1f0-5b12-4a5b-91ac-75b7930e273b"
+Optim = "429524aa-4258-5aef-a3af-852621145aeb"
+
+[compat]
+Optim = "2.3"

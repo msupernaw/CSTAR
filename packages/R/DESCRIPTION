@@ -1,0 +1,8 @@
+Package: cstar
+Type: Package
+Title: Native Fisheries Stock Assessment Routines
+Version: 0.17.0
+Authors@R: person("CSTAR", "Contributors", role = c("aut", "cre"), email = "maintainer@example.org")
+Description: Independently implemented scientific routines for fisheries stock assessment.
+License: file LICENSE
+Encoding: UTF-8
