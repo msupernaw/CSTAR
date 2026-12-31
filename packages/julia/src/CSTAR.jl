@@ -58,4 +58,7 @@ export finite_difference_hessian, covariance_from_hessian, delta_method_covarian
 include("profiling.jl")
 export likelihood_profile, profile_likelihood_interval, refine_profile_interval
 
+include("bootstrap.jl")
+export bootstrap_interval
+
 end

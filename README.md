@@ -85,8 +85,10 @@ Known-rate catch inversion and annual-step integration examples are available in
 
 The box-constrained gradient diagnostic checks minimization first-order conditions at exact active and fixed bounds. See the [bound-aware gradient contract](specs/box_gradient.md). The optional optimizer examples verify a boundary optimum whose raw gradient is nonzero and whose constrained residual is zero.
 
-Adaptive profile refinement adds callback-based bisection of evaluated crossing brackets, explicit parameter accuracy and evaluation limits, and preserved failed refits. Each package now exposes 98 routines. See the [adaptive profiling contract](specs/adaptive_profiling.md); all four optional optimizer examples compare refined endpoints to independent exact roots.
+Adaptive profile refinement adds callback-based bisection of evaluated crossing brackets, explicit parameter accuracy and evaluation limits, and preserved failed refits. See the [adaptive profiling contract](specs/adaptive_profiling.md); all four optional optimizer examples compare refined endpoints to independent exact roots.
 
 A reproducible [profile-interval coverage study](specs/profile_coverage_study.md) compares 10,000 supplied simulations per scenario with exact binomial coverage in all four languages. It checks all possible counts, physical boundary handling and high-precision endpoints. Exact coverage differs from the nominal 95% target in sparse/discrete cases; no production dependencies or routines are added.
+
+The bootstrap module adds supplied-fit percentile/basic intervals, bias, sample standard errors, bias Monte Carlo errors and explicit failure accounting. Each package now exposes 99 routines. See the [summary contract](specs/bootstrap.md) and [four-language parametric bootstrap coverage study](specs/bootstrap_coverage_study.md), which compares finite and limiting bootstrap coverage with LR intervals and retains boundary degeneracy.
 
 Next steps are independent scientific review, release licensing and metadata, then larger assessment coverage studies, adaptive grid expansion and richer assessment fitting. Stochastic recruitment now has explicit supplied-innovation and bias-correction conventions; feedback and random-effect fitting remain future work. The R maintainer address is a development placeholder and must be replaced before release.

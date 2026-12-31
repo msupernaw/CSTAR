@@ -1,6 +1,6 @@
 name = "CSTAR"
 uuid = "728dc1f0-5b12-4a5b-91ac-75b7930e273b"
-version = "0.17.0"
+version = "0.18.0"
 
 [compat]
 julia = "1.6"

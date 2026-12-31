@@ -97,3 +97,4 @@ profiling.likelihood_profile,0.15.0,implemented,implemented,implemented,implemen
 profiling.profile_likelihood_interval,0.15.0,implemented,implemented,implemented,implemented,pending
 fit_diagnostics.box_gradient_diagnostics,0.16.0,implemented,implemented,implemented,implemented,pending
 profiling.refine_profile_interval,0.17.0,implemented,implemented,implemented,implemented,pending
+bootstrap.bootstrap_interval,0.18.0,implemented,implemented,implemented,implemented,pending
