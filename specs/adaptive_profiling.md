@@ -87,3 +87,7 @@ Native properties also check the analytic quadratic roots +/-sqrt(0.5) to a 1e-9
 The optional SciPy, R stats::optim, Optim.jl and NLopt examples retain full nuisance fit reports while refining the selectivity-midpoint crossings from their evaluated profiles. The existing independent binomial-profile roots are 2.661648653505167 and 3.3592611412903928. Each example checks final bracket widths <=1e-6 and endpoints within 1e-6 of these roots. The tested adapters require 30 additional nuisance refits. R's adaptive callback uses `pgtol=1e-6`, stricter than the common nuisance gradient qualification tolerance 1e-4, to avoid requesting unnecessary gradient precision from its line search; the original grid refits retain `pgtol=1e-8`, including their explicitly rejected point. No backend failure is overridden. Existing recovery, curvature, box-gradient and deliberately limited-refit checks remain active.
 
 Independent scientific review, hosted CI and the full supported platform/version matrix remain pending.
+
+## Finite-sample coverage validation
+
+The [binomial coverage study](profile_coverage_study.md) checks adaptive endpoints and physical support boundaries against independent roots, then separates numerical accuracy, exact finite-sample coverage and Monte Carlo variation. It adds no production API and does not treat the nominal cutoff as an exact calibration.

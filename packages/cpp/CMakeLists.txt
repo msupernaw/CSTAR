@@ -61,3 +61,6 @@ add_test(NAME box_gradient COMMAND test_box_gradient ${CMAKE_CURRENT_SOURCE_DIR}
 add_executable(test_adaptive_profiling tests/test_adaptive_profiling.cpp)
 target_link_libraries(test_adaptive_profiling PRIVATE cstar)
 add_test(NAME adaptive_profiling COMMAND test_adaptive_profiling ${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures)
+add_executable(profile_coverage_example ../../examples/profile_coverage.cpp)
+target_link_libraries(profile_coverage_example PRIVATE cstar)
+add_test(NAME profile_coverage COMMAND profile_coverage_example ${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures)
