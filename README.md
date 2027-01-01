@@ -91,4 +91,6 @@ A reproducible [profile-interval coverage study](specs/profile_coverage_study.md
 
 The bootstrap module adds supplied-fit percentile/basic intervals, bias, sample standard errors, bias Monte Carlo errors and explicit failure accounting. Each package now exposes 99 routines. See the [summary contract](specs/bootstrap.md) and [four-language parametric bootstrap coverage study](specs/bootstrap_coverage_study.md), which compares finite and limiting bootstrap coverage with LR intervals and retains boundary degeneracy.
 
+The [numerical fisheries bootstrap examples](specs/optimizer_bootstrap.md) now simulate survey indices and age compositions, refit all three parameters with each optional optimizer, and export complete diagnostics for 199 shared datasets. They validate intervals against independent reduced-model references and keep genuine limited runs and boundary stress fits separate from the bootstrap ensemble.
+
 Next steps are independent scientific review, release licensing and metadata, then larger assessment coverage studies, adaptive grid expansion and richer assessment fitting. Stochastic recruitment now has explicit supplied-innovation and bias-correction conventions; feedback and random-effect fitting remain future work. The R maintainer address is a development placeholder and must be replaced before release.

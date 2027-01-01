@@ -1,6 +1,8 @@
 // Optional NLopt adapter. See examples/optimizers/README.md.
 #include <cstar/uncertainty.hpp>
 #include <cstar/profiling.hpp>
+#include <cstar/bootstrap.hpp>
+#include <filesystem>
 #include <map>
 #include <cstar/ageing_error.hpp>
 #include <cstar/selectivity.hpp>
@@ -82,6 +84,69 @@ void profile_summary(const Model&model,const fd::FitResult&reference,const std::
  auto blocked=pr::profile_likelihood_interval(pr::likelihood_profile(grid,costs,accepted,ref,reference.objective.total,1e-7),expected.at("cutoff"));if(blocked.complete||blocked.lower||blocked.lower_status!="failed_refit")throw std::runtime_error("Profile crossed a failed refit");
  std::cout<<"midpoint profile interval=["<<*interval.lower<<','<<*interval.upper<<"], exact=["<<expected.at("lower_exact")<<','<<expected.at("upper_exact")<<"], rejected points="<<profile.failed_points<<", failed-refit check="<<blocked.lower_status<<'\n';
 }
+struct BootstrapFit {fd::FitResult report;fd::BoxGradientDiagnostics box;bool accepted;};
+BootstrapFit bootstrap_refit(Model&model,Vector start,int maxeval=500){
+ nlopt::opt opt(nlopt::LD_LBFGS,3);opt.set_lower_bounds({-7,-3,-4});opt.set_upper_bounds({-1,3,0});opt.set_min_objective(callback,&model);opt.set_ftol_rel(1e-13);opt.set_xtol_rel(1e-11);opt.set_maxeval(maxeval);
+ double value=std::numeric_limits<double>::infinity();std::string status,message;
+ try{auto code=opt.optimize(start,value);status=code==nlopt::MAXEVAL_REACHED ? "evaluation_limit" : code==nlopt::MAXTIME_REACHED ? "failed" : code>0 ? "converged" : "failed";message="nlopt_result="+std::to_string(int(code));}
+ catch(const std::runtime_error&e){status="failed";message=std::string("NLopt exception: ")+e.what();value=std::numeric_limits<double>::infinity();}
+ auto report=fd::make_fit_result({"catchability","midpoint","mortality"},model.physical(start),start,model.objective(start),value,model.gradient(start),"NLopt/LD_LBFGS (bootstrap)",status,message,-1,opt.get_numevals(),1e-4);
+ auto box=fd::box_gradient_diagnostics(report.optimizer_parameters,*report.gradient,{-7,-3,-4},{-1,3,0},1e-4);
+ bool accepted=report.backend_status=="converged"&&report.objective_consistent&&box.stationary;return {report,box,accepted};
+}
+std::string csv_cell(const std::string&s){std::string result="\"";for(char c:s){if(c=='\"')result+='\"';result+=c;}return result+'\"';}
+std::string number(double x){std::ostringstream out;out<<std::setprecision(17)<<x;return out.str();}
+std::string truth(bool x){return x ? "true" : "false";}
+void bootstrap_summary(const Model&original,const fd::FitResult&reference,const std::string&root){
+ namespace bs=cstar::bootstrap;auto settings=read(root+"/optimizer_bootstrap_settings.csv").at(0);auto oracle=read(root+"/optimizer_bootstrap_fit_expected.csv"),full=read(root+"/optimizer_bootstrap_summary_expected.csv");
+ if(!reference.converged||settings[0]!=199)throw std::runtime_error("Invalid bootstrap reference");
+ Vector tolerances={2e-7,2e-5,2e-5};std::vector<std::string> names={"catchability","midpoint","mortality"};std::vector<Model> datasets(199,original);
+ auto pars=reference.parameters;Vector selection;for(double a:{2.,4.})selection.push_back(cstar::selectivity::selectivity_logistic(a,pars[1],std::log(3.)));double prob=.1+.8*selection[0]/(selection[0]+selection[1]);
+ for(const auto&d:read(root+"/optimizer_bootstrap_data.csv")){
+  auto index=static_cast<std::size_t>(d[0]-1),survey=static_cast<std::size_t>(d[1]-1);const auto&design=original.data.at(survey);int n=static_cast<int>(design[4]+design[5]);double u=d[3];
+  if(d[4]!=design[1]||d[5]!=design[3]||d[6]!=n||!(u>0&&u<1))throw std::runtime_error("Bootstrap design mismatch");
+  double mass=std::pow(1-prob,n),cdf=mass;int k=0;while(u>cdf&&k<n){++k;mass*=double(n-k+1)/k*prob/(1-prob);cdf+=mass;}
+  double predicted=obs::survey_index({100,100},{pars[2],pars[2]},selection,{1,1},design[1],pars[0]).expected_index,observed=predicted+design[3]*d[2];
+  if(std::abs(observed-d[7])>=1e-6||k!=d[8]||n-k!=d[9])throw std::runtime_error("Independent bootstrap data mismatch");
+  auto&row=datasets.at(index).data.at(survey);row[2]=observed;row[4]=k;row[5]=n-k;
+ }
+ std::vector<BootstrapFit> reports;std::vector<bool> flags;
+ for(std::size_t i=0;i<datasets.size();++i){auto&model=datasets[i];
+  if(i==0||i==99||i==198||oracle.at(i)[5]==1)if(!fd::check_gradient(model.gradient(reference.optimizer_parameters),fd::finite_difference_gradient([&](const Vector&u){return model.objective(u).total;},reference.optimizer_parameters).gradient).passed)throw std::runtime_error("Bootstrap gradient mismatch");
+  auto fitted=bootstrap_refit(model,reference.optimizer_parameters);reports.push_back(fitted);flags.push_back(fitted.accepted);
+  if(fitted.accepted){
+   Vector expected={oracle.at(i)[1],oracle.at(i)[2],oracle.at(i)[3]};for(std::size_t j=0;j<3;++j)if(std::abs(fitted.report.parameters[j]-expected[j])>tolerances[j])throw std::runtime_error("Independent bootstrap parameter mismatch");
+   Vector u={std::log(expected[0]),est::inverse_bounded_transform(expected[1],.5,5.5),std::log(expected[2])};double cost=model.objective(u).total;
+   if(std::abs(cost-oracle[i][4])>=1e-5||std::abs(fitted.report.objective.total-cost)>=1e-6)throw std::runtime_error("Independent bootstrap objective mismatch");
+  }else std::cout<<"rejected bootstrap "<<i+1<<' '<<fitted.report.backend_status<<' '<<fitted.report.message<<", KKT="<<fitted.box.kkt_inf_norm<<'\n';
+ }
+ auto successful=std::count(flags.begin(),flags.end(),true);if(successful<2)throw std::runtime_error("Insufficient bootstrap fits");
+ auto statistics=[](const bs::BootstrapInterval&r){return Vector{*r.bootstrap_mean,*r.bias,*r.standard_error,*r.bias_mc_standard_error,*r.lower,*r.upper};};std::vector<bs::BootstrapInterval> percentile;
+ for(std::size_t j=0;j<3;++j){Vector raw,expected;for(std::size_t i=0;i<reports.size();++i){raw.push_back(reports[i].report.parameters[j]);expected.push_back(oracle[i][j+1]);}
+  for(int method:{0,1}){std::string kind=method==0 ? "percentile" : "basic";auto answer=bs::bootstrap_interval(pars[j],raw,flags,settings[5],kind),conditional=bs::bootstrap_interval(pars[j],expected,flags,settings[5],kind);auto a=statistics(answer),c=statistics(conditional);
+   for(std::size_t k=0;k<a.size();++k)if(std::abs(a[k]-c[k])>=2*tolerances[j])throw std::runtime_error("Conditional bootstrap summary mismatch");
+   if(successful==199){auto row=std::find_if(full.begin(),full.end(),[&](const Vector&r){return r[0]==j+1&&r[1]==method;});if(row==full.end())throw std::runtime_error("Missing bootstrap summary");for(std::size_t k=0;k<a.size();++k)if(std::abs(a[k]-(*row)[k+2])>=2*tolerances[j])throw std::runtime_error("Full bootstrap summary mismatch");}
+   if(method==0)percentile.push_back(answer);
+   std::cout<<"bootstrap "<<names[j]<<' '<<kind<<", interval=["<<*answer.lower<<','<<*answer.upper<<"], bias="<<*answer.bias<<", SE="<<*answer.standard_error<<", bias MC SE="<<*answer.bias_mc_standard_error<<", successful="<<answer.successful<<", failed="<<answer.failed<<'\n';
+  }
+ }
+ auto limited=bootstrap_refit(datasets[0],reference.optimizer_parameters,1);if(limited.accepted||limited.report.backend_status=="converged")throw std::runtime_error("Limited bootstrap replay accepted");
+ auto replay_flags=flags;replay_flags.push_back(false);for(std::size_t j=0;j<3;++j){Vector raw;for(const auto&r:reports)raw.push_back(r.report.parameters[j]);raw.push_back(limited.report.parameters[j]);auto augmented=bs::bootstrap_interval(pars[j],raw,replay_flags);if(augmented.failed!=200-successful||augmented.successful!=successful||augmented.lower!=percentile[j].lower||augmented.upper!=percentile[j].upper)throw std::runtime_error("Limited replay accounting mismatch");}
+ Model stress_data=original;for(auto&r:stress_data.data)r[2]=2;auto stress=bootstrap_refit(stress_data,reference.optimizer_parameters);auto stress_expected=read(root+"/optimizer_bootstrap_bound_expected.csv").at(0);
+ if(!stress.accepted||!stress.box.active_lower[2]||stress.report.gradient_small)throw std::runtime_error("Boundary stress fit qualification failed");
+ for(std::size_t j=0;j<3;++j)if(std::abs(stress.report.parameters[j]-stress_expected[j])>=tolerances[j])throw std::runtime_error("Boundary stress parameter mismatch");
+ if(std::abs(stress.report.objective.total-stress_expected[3])>=1e-6)throw std::runtime_error("Boundary stress objective mismatch");
+ auto path=std::filesystem::absolute(root).lexically_normal().parent_path().parent_path()/"build/examples/bootstrap-cpp.csv";std::filesystem::create_directories(path.parent_path());std::ofstream out(path);if(!out)throw std::runtime_error("Cannot write bootstrap reports");
+ out<<"kind,replicate,accepted,backend_status,message,objective_consistent,gradient_inf_norm,kkt_inf_norm,active_bounds,catchability,midpoint,mortality,objective,iterations,evaluations,log_catchability,midpoint_coordinate,log_mortality,objective_components,raw_gradient_converged,gradient_log_catchability,gradient_midpoint_coordinate,gradient_log_mortality,reported_objective,optimizer\n";
+ auto emit=[&](const std::string&kind,int id,const BootstrapFit&v){const auto&r=v.report;const auto&b=v.box;std::string components;for(std::size_t i=0;i<r.objective.names.size();++i){if(i)components+='|';components+=r.objective.names[i]+'='+number(r.objective.weighted_contributions[i]);}
+  bool active=std::any_of(b.active_lower.begin(),b.active_lower.end(),[](bool x){return x;})||std::any_of(b.active_upper.begin(),b.active_upper.end(),[](bool x){return x;});
+  std::vector<std::string> fields={kind,std::to_string(id),truth(v.accepted),r.backend_status,r.message,truth(r.objective_consistent),number(*r.gradient_inf_norm),number(b.kkt_inf_norm),truth(active),number(r.parameters[0]),number(r.parameters[1]),number(r.parameters[2]),number(r.objective.total),std::to_string(r.iterations),std::to_string(r.evaluations),number(r.optimizer_parameters[0]),number(r.optimizer_parameters[1]),number(r.optimizer_parameters[2]),components,truth(r.converged),number((*r.gradient)[0]),number((*r.gradient)[1]),number((*r.gradient)[2]),number(r.reported_objective),r.optimizer};
+  for(std::size_t i=0;i<fields.size();++i){if(i)out<<',';out<<csv_cell(fields[i]);}out<<'\n';
+ };
+ BootstrapFit source{reference,fd::box_gradient_diagnostics(reference.optimizer_parameters,*reference.gradient,{-7,-3,-4},{-1,3,0},1e-4),true};emit("reference",0,source);
+ for(std::size_t i=0;i<reports.size();++i)emit("bootstrap",static_cast<int>(i+1),reports[i]);emit("limited_replay",1,limited);emit("boundary_stress",0,stress);
+ std::cout<<"bootstrap accepted "<<successful<<" of 199, limited replay="<<limited.report.backend_status<<", boundary stress accepted="<<stress.accepted<<", reports="<<path<<'\n';
+}
 void verify_box_optimum(){
  nlopt::opt opt(nlopt::LD_LBFGS,2);opt.set_lower_bounds({0,-2});opt.set_upper_bounds({2,1});
  opt.set_min_objective([](const Vector&x,Vector&g,void*){if(!g.empty()){g[0]=2*(x[0]+1);g[1]=2*(x[1]-3);}return std::pow(x[0]+1,2)+std::pow(x[1]-3,2)+4;},nullptr);
@@ -103,7 +168,9 @@ int main(int argc,char**argv){
   uncertainty_summary(model,report,root);
   reports.push_back(report);std::cout<<"start="<<r[0]<<", q="<<report.parameters[0]<<", midpoint="<<report.parameters[1]<<", M="<<report.parameters[2]<<", total="<<report.objective.total<<", gradient="<<*report.gradient_inf_norm<<", converged="<<report.converged<<'\n';
  }
- profile_summary(model,*std::min_element(reports.begin(),reports.end(),[](const auto&a,const auto&b){return a.objective.total<b.objective.total;}),root);
+ const auto&reference=*std::min_element(reports.begin(),reports.end(),[](const auto&a,const auto&b){return a.objective.total<b.objective.total;});
+ profile_summary(model,reference,root);
+ bootstrap_summary(model,reference,root);
  auto failed=fit(model,{std::log(.01),est::inverse_bounded_transform(2,.5,5.5),std::log(.1)},1);if(failed.converged||failed.backend_status!="evaluation_limit")return 1;
  for(const auto&r:reports)if(std::abs(r.objective.total-reports[0].objective.total)>1e-7)return 1;
  std::cout<<"limited run="<<failed.backend_status<<", converged="<<failed.converged<<'\n';

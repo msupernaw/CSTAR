@@ -1,6 +1,6 @@
 # Optional optimizer examples
 
-These examples are separate from the CSTAR libraries and core tests. They demonstrate a common fit report using established optimizers, with no new production dependencies. Run from the repository root. Each fits the same three-parameter, five-survey noiseless benchmark from three starts, checks gradients and recovery, and verifies that a deliberately limited run is not reported as converged.
+These examples are separate from the CSTAR libraries and core tests. They demonstrate a common fit report using established optimizers, with no new production dependencies. Run from the repository root. Each fits the same three-parameter, five-survey noiseless benchmark from three starts, checks gradients and recovery, and verifies that a deliberately limited run is not reported as converged. Each now also simulates and numerically refits 199 shared bootstrap datasets, summarizes all three parameters and exports complete fit diagnostics.
 
 See [the fit diagnostic specification](../../specs/fit_diagnostics.md) for coordinate, gradient and status conventions. The examples now compute checked local Hessian/delta-method uncertainty and transformed working-coordinate Wald intervals. They do not establish coverage or global convergence. Their analytic gradients are specific to this benchmark.
 
@@ -58,7 +58,7 @@ The default `python3 tests/parity/run.py` remains network-free and optimizer-fre
 
 ## Local uncertainty checks
 
-After each qualified fit, all four examples differentiate their analytic gradient, check raw Hessian symmetry and positive curvature, invert only accepted curvature, and propagate covariance with an explicit physical-parameter Jacobian. They compare the numerical Hessian/covariances to an independent exact observed-information reference at the noiseless optimum. Printed physical standard errors are about (0.00165504,0.17587493,0.07000127). Intervals are constructed in optimizer coordinates and transformed back; this preserves the positive/bounded supports and differs from a symmetric physical-coordinate Wald interval. See [the uncertainty specification](../../specs/uncertainty.md). These local approximations do not demonstrate sampling coverage, and limited/failed fits are not assigned accepted uncertainty.
+After each qualified original-data recovery fit, all four examples differentiate their analytic gradient, check raw Hessian symmetry and positive curvature, invert only accepted curvature, and propagate covariance with an explicit physical-parameter Jacobian. They compare the numerical Hessian/covariances to an independent exact observed-information reference at the noiseless optimum. Printed physical standard errors are about (0.00165504,0.17587493,0.07000127). Intervals are constructed in optimizer coordinates and transformed back; this preserves the positive/bounded supports and differs from a symmetric physical-coordinate Wald interval. See [the uncertainty specification](../../specs/uncertainty.md). These local approximations do not demonstrate sampling coverage, and limited/failed fits are not assigned accepted uncertainty.
 
 ## Likelihood profiling
 
@@ -75,3 +75,11 @@ Each adapter also optimizes `(x+1)^2 + (y-3)^2 + 4` over `x in [0,2]`, `y in [-2
 The adapters retain every new nuisance report and pass its canonical NLL plus qualified convergence flag to `refine_profile_interval`. After the evaluated grid, they refine both crossing brackets to width <=1e-6 with a shared budget of 100 calls, checking endpoints against independent binomial-profile roots rather than the earlier grid interpolation. Tested runs use 30 new nuisance refits and return approximately [2.661648865, 3.359261169].
 
 R uses `pgtol=1e-6` for these adaptive refits, stricter than the shared nuisance gradient qualification threshold 1e-4. Original grid calls retain `pgtol=1e-8`; their naturally failed refit remains rejected. No backend failure is overridden. The core does not retry or schedule optimizers. Failed callbacks block endpoints, and better minima invalidate both; independent native tests exercise these conditions and shared-budget exhaustion. The width tolerance does not measure optimizer error or confidence coverage. See [the contract](../../specs/adaptive_profiling.md).
+
+## Parametric bootstrap with numerical refits
+
+Each adapter simulates independent normal survey indices and observed two-bin compositions from its qualified original fit, using supplied random variates. It numerically refits all three parameters for 199 datasets, retains native failures, and reports physical percentile/basic intervals, bias, bootstrap SE and bias Monte Carlo SE. Constrained acceptance combines backend convergence, objective consistency and an exact-bound KKT check while retaining the original raw-gradient report. A real budget-limited replay and an independently referenced mortality-bound stress fit stay outside the bootstrap ensemble.
+
+Reports are saved to ignored `build/examples/bootstrap-{python,r,julia,cpp}.csv`. Run `python3 -S tests/parity/check_optimizer_bootstrap.py` after all four examples to reconstruct likelihoods and compare accepted fits and summaries without importing an optimizer. Use `--providers python` (or another subset) when checking fewer backends. The checker writes `build/examples/bootstrap-comparison.csv`.
+
+See [the experiment specification](../../specs/optimizer_bootstrap.md) for the sampling model, independent reduced references, acceptance masks, report schema and limitations. This is one fitted-data bootstrap example, not a coverage or global-convergence demonstration. No production dependency or routine is added.
